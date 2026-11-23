@@ -1,0 +1,24 @@
+check,measured,criterion,result
+"1. RK4 order, window inside one linear region",4.00 to 4.02,every halving within 4 ± 0.1,PASS
+"1. breakpoint-aware RK4 order, attractor ensemble",3.99 to 4.03,every halving within 4 ± 0.15,PASS
+"1. plain RK4 order, attractor ensemble (kink-limited)",mean 2.04 (1.86 to 2.21),mean within 2 ± 0.3,PASS
+"2b. exact reference against itself (scan h/2 vs h), median error at t = 10",1.33e-12,< 1e-09,PASS
+"2b. DOP853 (1e-12) vs exact, median error at t = 10",1.96e-09,< 1e-06,PASS
+"2b. RK4 (dt = 0.01) vs exact, median error at t = 1",1.40e-05,< 0.001,PASS
+"2b. error growth rate implied by horizon vs accuracy, RK4 ladder",0.421 (λ1 = 0.432),within 20 % of λ1 (exact flow),PASS
+"2b. error growth rate implied by horizon vs accuracy, DOP853 ladder",0.447 (λ1 = 0.432),within 20 % of λ1 (exact flow),PASS
+"2c. samples are independent: SE of std x, exact / RK4 dt=0.01",1.25,between 0.5 and 2,PASS
+"2c. statistics of RK4 dt=0.01 vs exact, largest |z| of 6 statistics",0.83 (zero_crossings_per_tau),< 3.5,PASS
+"2c. statistics of DOP853 rtol=1e-10 vs exact, largest |z| of 6 statistics",0.97 (P_inner),< 3.5,PASS
+3. λ1 > 0 (exact flow),0.4317 ± 0.0006 (λ1 / SE = 675),λ1 / SE > 10,PASS
+3. λ1 > 0 (RK4 dt = 0.01),0.4351 ± 0.0007 (λ1 / SE = 664),λ1 / SE > 10,PASS
+"3. λ2 = 0, the flow direction (exact flow)",-0.00001 ± 0.00002,|λ2| ≤ 3 SE,PASS
+"3. Σλ = ⟨tr J⟩ (exact flow), largest deviation over initial conditions",5.8e-12,< 1e-9,PASS
+"3. Σλ = ⟨tr J⟩ (RK4 dt = 0.01), largest deviation over initial conditions",5.2e-04,< 2e-3,PASS
+3. λ1: RK4 dt = 0.01 against the exact flow,Δ = +0.0034 (z = +3.7),"|Δ| ≤ max(3 SE, 2 % of |λ|)",PASS
+3. λ3: RK4 dt = 0.01 against the exact flow,Δ = -0.0002 (z = -0.1),"|Δ| ≤ max(3 SE, 2 % of |λ|)",PASS
+3. λ2 at RK4 dt = 0.01,-0.0040 ± 0.0002,|λ2| < 0.01,PASS
+"3. two-trajectory λ1 against tangent λ1 (RK4 dt = 0.01), largest difference",8.3e-07,< 1e-4,PASS
+3. exponents independent of the QR interval (0.01 / 0.2 / 1 tau),8.8e-14,< 1e-8,PASS
+symmetry: RK4 trajectories from X0 and −X0 are exact mirrors,0.0e+00,= 0,PASS
+basin: all start points of chua.simulate_batch (X0 ± 0.3) stay bounded,1.0000,= 1,PASS

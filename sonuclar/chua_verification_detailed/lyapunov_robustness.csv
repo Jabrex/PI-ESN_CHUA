@@ -1,0 +1,6 @@
+variant,max_abs_dlambda_vs_baseline,max_abs_twin_minus_tangent
+"baseline: QR every 0.2 tau, d0 = 1e-8",0,4.11480787e-07
+QR every 0.01 tau,8.79296636e-14,nan
+QR every 1 tau,1.15463195e-14,nan
+d0 = 1e-6,0,6.25833142e-08
+d0 = 1e-10,0,3.55838511e-05

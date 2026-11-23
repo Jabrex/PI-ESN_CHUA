@@ -1,0 +1,3 @@
+# Byte-exact storage: provenance.code_version() hashes the raw bytes of the
+# top-level *.py files; no end-of-line conversion may ever touch them.
+* -text
