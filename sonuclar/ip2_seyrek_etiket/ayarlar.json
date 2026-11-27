@@ -1,0 +1,91 @@
+{
+  "snr_db": [
+    -5.0,
+    -2.0
+  ],
+  "channel": "multipath",
+  "pilot_bits": 150,
+  "validation_bits": 1000,
+  "test_trajectories_per_seed": 6,
+  "test_bits": 1000,
+  "n_reservoir": 100,
+  "label_fractions": [
+    1.0,
+    0.1,
+    0.01
+  ],
+  "label_patterns": [
+    "blok",
+    "daginik"
+  ],
+  "ridge_grid": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+  ],
+  "weight_grid": [
+    0.001,
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3,
+    1.0
+  ],
+  "wiener_taps_grid": [
+    5,
+    9,
+    17,
+    33
+  ],
+  "train_config": {
+    "epochs_pretrain": 50,
+    "epochs_finetune": 200,
+    "lr": 0.01,
+    "ridge": 0.0001,
+    "washout": 100,
+    "input_scale": 1.0,
+    "ridge_init": true,
+    "normalize_targets": true,
+    "channel_realization": "shared",
+    "residual_form": "map",
+    "map_substeps": 16,
+    "reservoir_leak": 0.45,
+    "spectral_radius": 0.99
+  },
+  "beta": 40,
+  "dt": 0.01,
+  "carrier_decimation": 60,
+  "n_taps": 3,
+  "phys_seam_guard": 6,
+  "source_archive_sha256": "43419cb915f64ba30f44dbb4dddfd38b3f60fde35b15cc31e87852585504ee13",
+  "train_seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120
+  ],
+  "alpha": 0.05,
+  "primary_sets": [
+    "blok_10",
+    "blok_1"
+  ]
+}

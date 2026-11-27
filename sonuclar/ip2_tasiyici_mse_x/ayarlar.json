@@ -1,0 +1,117 @@
+{
+  "beta": 40,
+  "channel": "multipath",
+  "clean_val_x_used": 39900,
+  "cuda": "12.8",
+  "decimation": 60,
+  "device": "cuda",
+  "dt": 0.01,
+  "effective_dt": 0.6,
+  "embedded_source_sha256": "43419cb915f64ba30f44dbb4dddfd38b3f60fde35b15cc31e87852585504ee13",
+  "epochs_fine": 200,
+  "epochs_pre": 50,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "label_sets": [
+    {
+      "fraction": 1.0,
+      "name": "tam",
+      "pattern": "tam"
+    },
+    {
+      "fraction": 0.1,
+      "name": "blok_10",
+      "pattern": "blok"
+    },
+    {
+      "fraction": 0.01,
+      "name": "blok_1",
+      "pattern": "blok"
+    },
+    {
+      "fraction": 0.1,
+      "name": "daginik_10",
+      "pattern": "daginik"
+    },
+    {
+      "fraction": 0.01,
+      "name": "daginik_1",
+      "pattern": "daginik"
+    }
+  ],
+  "loss_seam_guard": 6,
+  "mode": "full",
+  "n_reservoir": 100,
+  "n_taps": 3,
+  "numpy": "2.3.2",
+  "pandas": "2.3.1",
+  "pilot_bits": 150,
+  "python": "3.11.7",
+  "ridge_grid": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+  ],
+  "script_sha256_lf": "12e4d92211f211b7163077fa7b1d5bd40c0b90c2a9668f33e726fede2ab89638",
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216,
+    217,
+    218,
+    219,
+    220
+  ],
+  "snr_db": [
+    -5.0,
+    -2.0
+  ],
+  "test_bits_per_trajectory": 1000,
+  "torch": "2.7.1+cu128",
+  "train_config": {
+    "channel_realization": "shared",
+    "epochs_finetune": 200,
+    "epochs_pretrain": 50,
+    "input_scale": 1.0,
+    "lr": 0.01,
+    "map_substeps": 16,
+    "normalize_targets": true,
+    "reservoir_leak": 0.45,
+    "residual_form": "map",
+    "ridge": 0.0001,
+    "ridge_init": true,
+    "spectral_radius": 0.99,
+    "washout": 100
+  },
+  "trajectories_per_seed": 6,
+  "val_bits": 1000,
+  "weight_grid": [
+    0.001,
+    0.003,
+    0.01,
+    0.03,
+    0.1,
+    0.3,
+    1.0
+  ],
+  "wiener_taps_grid": [
+    5,
+    9,
+    17,
+    33
+  ]
+}

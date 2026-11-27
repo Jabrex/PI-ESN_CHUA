@@ -1,0 +1,18 @@
+Soru: Mevcut zaman adımındaki temiz Chua x bileşeni daha doğru kestiriliyor mu?
+Pilot etiketleri yalnızca eğitim için. Her alıcıya ortak, bağımsız doğrulama
+yörüngesinin washout sonrası bütün temiz x değerleri çevrimdışı ayar seçimine
+ayrılır. Bu ek etiket bütçesi, çalışma anındaki alıcıya verilmez.
+Her tohum/SNR/etiket/kol içinde en düşük doğrulama MSE_x seçilir. Eşitlikte
+önceden tanımlı ızgara sırası kullanılır. İkincil eşleştirme aynı adaylar,
+aynı tohumlar üzerinde önceki doğrulama bit hatası ve payı kuralını uygular.
+Seçilen modeller yeniden eğitilmeden ayrı test yörüngelerinde değerlendirilir.
+Birincil uç nokta test MSE_x, karşılaştırma PI-ESN eksi ESN, dört hücre:
+iki SNR ve bitişik %10/%1 etiket. Yörüngeler tohum içinde eşit ağırlıklı.
+Tohum farklarının ortalamasına iki yönlü tam işaret çevirme testi uygulanır
+(sıfır altında eşleştirilmiş fark işaretlerinin değiştirilebilirliği).
+Dört birincil p değeri Holm ile düzeltilir; alfa 0,05. Negatif anlamlı
+fark PI-ESN lehine, pozitif anlamlı fark ESN lehine yorumlanır.
+Fark gösterilememesi eşdeğerlik kanıtı değildir. Yüzdelik bootstrap %95
+aralıkları tohum üzerinden ve hücre bazındadır, çokluk düzeltmesi içermez.
+Düzgünlük, merkezlenmiş Wiener FIR ve ham referans, tüm etiket/dağınık
+düzenler, BER, y/z ve korelasyon ikincil betimsel sonuçlardır.

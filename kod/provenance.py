@@ -33,10 +33,14 @@ import json
 import math
 import os
 import platform
+import re
 import sys
 
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 CANONICAL_INDEX = os.path.join(PACKAGE_DIR, "ip3_review_2026-10-13", "canonical_index.csv")
+CODE_SUBPACKAGES = ("DCSK",)
+RESULTS_DIRNAME = "sonuclar"
+_WORK_PACKAGE = re.compile(r"IP(\d+)", re.IGNORECASE)
 
 
 def _now() -> str:
@@ -52,11 +56,16 @@ def file_sha256(path: str) -> str:
 
 
 def code_version(package_dir: str = PACKAGE_DIR) -> dict:
-    """SHA-256 over the package's top-level *.py files (sorted, name and bytes
-    both hashed; tests/ is not included), plus a 16-hex-digit hash per file."""
+    """SHA-256 over the top-level and receiver *.py files (sorted, name and
+    bytes both hashed), plus a 16-hex-digit hash per file."""
     total = hashlib.sha256()
     files = {}
-    for name in sorted(f for f in os.listdir(package_dir) if f.endswith(".py")):
+    names = [f for f in os.listdir(package_dir) if f.endswith(".py")]
+    for sub in CODE_SUBPACKAGES:
+        sub_dir = os.path.join(package_dir, sub)
+        if os.path.isdir(sub_dir):
+            names.extend(f"{sub}/{f}" for f in os.listdir(sub_dir) if f.endswith(".py"))
+    for name in sorted(names):
         with open(os.path.join(package_dir, name), "rb") as fh:
             data = fh.read()
         files[name] = hashlib.sha256(data).hexdigest()[:16]
@@ -66,7 +75,7 @@ def code_version(package_dir: str = PACKAGE_DIR) -> dict:
 
 def versions() -> dict:
     out = {"python": platform.python_version()}
-    for mod in ("numpy", "pandas", "torch", "matplotlib"):
+    for mod in ("numpy", "scipy", "pandas", "torch", "matplotlib", "joblib"):
         m = sys.modules.get(mod)
         if m is not None:
             out[mod] = getattr(m, "__version__", "?")
@@ -272,3 +281,68 @@ def refuse_frozen_output(*paths: str, what: str = "--out", script: str = "",
     if hits:
         raise SystemExit(f"[{script or 'provenance'}] refusing {what} {', '.join(hits)}: a frozen record "
                          f"listed in {index}; --resume does not lift this. Write to a new name")
+
+def _work_package_dir(script_file: str) -> str | None:
+    """Find the IPn ancestor of a script, if present."""
+    d = os.path.dirname(os.path.abspath(script_file))
+    while True:
+        parent, name = os.path.split(d)
+        if _WORK_PACKAGE.fullmatch(name):
+            return d
+        if parent == d:
+            return None
+        d = parent
+
+
+def results_dir(script_file: str, ip: int | None = None) -> str:
+    """Return the work package's sonuclar directory, or the standalone fallback.
+
+    An explicit ip selects a sibling work package when the script is in an IP
+    tree. Outside that tree the fallback is sonuclar next to PACKAGE_DIR.
+    """
+    d = _work_package_dir(script_file)
+    if d is None:
+        return os.path.join(os.path.dirname(PACKAGE_DIR), RESULTS_DIRNAME)
+    parent, name = os.path.split(d)
+    if ip is not None and int(ip) != int(name[2:]):
+        d = os.path.join(parent, f"IP{int(ip)}")
+        if not os.path.isdir(d):
+            raise SystemExit(f"[provenance] --ip {ip}: there is no work-package folder {d}")
+    return os.path.join(d, RESULTS_DIRNAME)
+
+
+def results_path(path: str, script_file: str, ip: int | None = None) -> str:
+    """Keep absolute paths; route relative IP outputs under sonuclar.
+
+    Standalone scripts keep relative paths relative to the working directory.
+    """
+    if os.path.isabs(path) or _work_package_dir(script_file) is None:
+        return path
+    base = results_dir(script_file, ip)
+    os.makedirs(base, exist_ok=True)
+    return os.path.normpath(os.path.join(base, path))
+
+
+def input_path(path: str, script_file: str, ip: int | None = None) -> str:
+    """An input file named on the command line: absolute as given; else the
+    file under `results_dir`; else the one work package whose sonuclar/ has
+    it (analysis.py reads WP3's grid from WP5); else the path as given.
+    Standalone scripts keep relative paths relative to the working directory."""
+    if os.path.isabs(path) or _work_package_dir(script_file) is None:
+        return path
+    base = results_dir(script_file, ip)
+    own = os.path.normpath(os.path.join(base, path))
+    if os.path.exists(own):
+        return own
+    package = os.path.dirname(base)
+    if os.path.basename(base) == RESULTS_DIRNAME and _WORK_PACKAGE.fullmatch(os.path.basename(package)):
+        root = os.path.dirname(package)
+        hits = [p for p in (os.path.normpath(os.path.join(root, d, RESULTS_DIRNAME, path))
+                            for d in sorted(os.listdir(root)) if _WORK_PACKAGE.fullmatch(d))
+                if os.path.exists(p)]
+        if len(hits) > 1:
+            raise SystemExit(f"[provenance] {path} exists in several work packages ({', '.join(hits)}); "
+                             "name one with an absolute path")
+        if hits:
+            return hits[0]
+    return path

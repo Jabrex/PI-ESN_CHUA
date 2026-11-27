@@ -1,0 +1,13 @@
+ÖNCEDEN YAZILAN KARAR KURALLARI
+Birincil ölçüt: test BER'i. Birincil karşılaştırma: doğrulamada seçilmiş PI-ESN ile doğrulamada
+seçilmiş ESN, aynı tohumda eşleştirilmiş; 'blok' düzeninde %10 ve %1 etiket, her SNR'da.
+Test: tohumlar üzerinden eşleştirilmiş Wilcoxon, birincil aile içinde Benjamini-Hochberg, alfa = 0,05.
+K1  PI-ESN'in BER'i ESN'den düşük ve düzeltilmiş p < 0,05 ise 'ESN'e göre kazanç' denir.
+K2  Aynı hücrede PI-ESN'in BER'i duzgunluk kontrolünden de düşük ve p < 0,05 ise kazanç fiziğe
+    özgüdür; değilse 'düzenleyici etkisi' olarak raporlanır.
+K3  Aynı hücrede PI-ESN'in ortalama BER'i klasik ve Wiener alıcıdan da düşükse 'alıcı üstünlüğü'
+    denir; değilse kazanç yalnızca ESN'e göredir.
+K4  BER farkı gösterilemez ama est_mse_x ve corr_x birlikte iyileşirse (p < 0,05, düzeltilmemiş)
+    sonuç 'yalnızca durum kestirimi kazanımı' olarak raporlanır.
+İkincil ve betimsel: 'daginik' düzeni, %100 etiket, etiket verimliliği eğrisi (BER - etiket oranı),
+bütün ayarların test sonuçları. Bunlardan üstünlük iddiası çıkarılmaz.
