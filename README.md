@@ -30,6 +30,16 @@ python kod/DCSK/demo_text_pipeline.py --channel awgn --snr 5 --seed 42 --train-b
 
 Metin 39 pakette, paketleme dâhil 6.240 bit ve 499.200 sinyal örneği olarak gönderilir. Komut her alıcı için çözülen metni, BER, PER ve MSEₓ değerlerini yazdırır; CPU üzerinde onlarca dakika sürer. BER hatalı bitlerin, PER hatalı paketlerin oranıdır. MSEₓ, temiz taşıyıcının x bileşeni ile alıcının kestirimi arasındaki ortalama karesel hatadır. Üç ölçüde de küçük değer daha iyidir. Klasik korelatör doğrudan bit kararı verdiği için MSEₓ üretmez. Aynı metnin 20 tohumlu koşusunun sonuçları aşağıda 4. bölümdedir.
 
+**Gözlenen çıktı** — tohum 42, CPU.
+
+| Alıcı | Metin eksiksiz çözüldü mü? | BER | PER | Referans bölümünde MSEₓ |
+|---|---|---:|---:|---:|
+| Klasik korelatör | Evet | 0 | 0 | — |
+| ESN | Evet | 0 | 0 | 0,3410 |
+| PI-ESN (λ = 0,01) | Evet | 0 | 0 | 0,3446 |
+
+Komutu aynı ortam ve tohumla tekrarlayarak çıktıları karşılaştırabilirsiniz.
+
 Yazılım testlerini çalıştırmak için `python -m pytest -q kod/tests` komutunu kullanın.
 
 ## Kayıtlı deney sonuçları
