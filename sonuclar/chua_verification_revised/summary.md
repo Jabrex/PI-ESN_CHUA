@@ -1,6 +1,6 @@
 # Task 1 – Chua simulation and verification: numerical summary
 
-Parameters: α = 15.6, β_C = 28.0, m0 = −8/7, m1 = −5/7; thesis step dt = 0.01. Time unit tau (dimensionless). The reference of every comparison is the exact solution of the piecewise-linear system (matrix exponentials inside each linear region, breakpoint crossings located by root finding), which has no step-size error.
+Parameters: α = 15.6, β_C = 28.0, m0 = −8/7, m1 = −5/7; thesis step dt = 0.01. Time unit tau (dimensionless). The reference for solver accuracy is the exact solution of the piecewise-linear system (matrix exponentials inside each linear region, breakpoint crossings located by root finding), which has no step-size error.
 
 ## Checks
 
@@ -97,7 +97,17 @@ Errors are ‖solver − exact‖₂, medians over the ensemble. `reached` is th
 | DOP853 | rtol = atol = 1e-13 | 728 | 4.77e-13 | 2.49e-10 | 3.09e-06 | 54.4 | 42.8 | 67.0 | 32.3 | 1.00 | 0.436 |
 | exact | scan h/2 vs h (self-check) | – | 6.97e-15 | 1.33e-12 | 5.23e-10 | 66.6 | 55.2 | 82.1 | 44.3 | 1.00 | 0.433 |
 
-Growth rate implied by the horizon-versus-accuracy slope (RK4: 0.421 / tau from 5 settings; DOP853: 0.447 / tau from 5 settings); λ1 of the exact flow is 0.4317 / tau, i.e. ln(10) / λ1 = 5.33 tau of agreement per decade of accuracy. Exact reference: 18368 breakpoint crossings, 0 of them grazing double crossings resolved by the extremum search. The reference itself is limited by round-off (last row): horizons close to that row are a ceiling of double precision, not of the solver.
+Growth rate implied by fitting mean horizons against log initial accuracy (RK4: 0.421 / tau from 5 settings; DOP853: 0.447 / tau from 5 settings). The markers show median horizons. λ1 of the exact flow is 0.4317 / tau, i.e. ln(10) / λ1 = 5.33 tau of agreement per decade of accuracy. Exact reference: 18368 breakpoint crossings, 0 of them grazing double crossings resolved by the extremum search. The reference itself is limited by round-off (last row): horizons close to that row are a ceiling of double precision, not of the solver.
+
+### Paired RK4 and DOP853 trajectories
+
+For the same 200 starting states, the direct Euclidean distance uses all three state components of RK4 (dt = 0.01) and DOP853 (rtol = atol = 1e-12) on the common 0.04 tau observation grid from 0 to 100 tau. The first passage requires a sample strictly greater than the threshold. Linear interpolation estimates the threshold boundary between that sample and the preceding sample. A brief excursion between samples can be missed. A trajectory with no strict exceedance by the last sample is right-censored. The sample median averages the two middle observations for even sample sizes and is left blank if a middle observation is censored. The median curve is computed across trajectories at each time. Its first passage is computed from that curve and can occur at a different time from the median of the individual passages.
+
+| threshold | reached | censored | median first sample (tau) | median interpolated passage (tau) | median curve first sample (tau) | median curve interpolated passage (tau) |
+|---:|:---|:---|---:|---:|---:|---:|
+| 1e-06 | 200 | 0 | 0.640 | 0.605 | 0.640 | 0.629 |
+| 0.001 | 200 | 0 | 6.020 | 6.001 | 6.520 | 6.505 |
+| 0.1 | 200 | 0 | 16.680 | 16.648 | 17.840 | 17.810 |
 
 ## 2c. Invariant statistics: 32 trajectories × 10000 tau per solver
 

@@ -1,0 +1,4 @@
+threshold,n_start_points,n_reached,n_censored,observation_end_tau,sampling_step_tau,median_first_sample_above_tau,median_interpolated_passage_tau,median_curve_first_sample_above_tau,median_curve_interpolated_passage_tau
+1e-06,200,200,0,100,0.04,0.64,0.604923729,0.64,0.628609286
+0.001,200,200,0,100,0.04,6.02,6.00111707,6.52,6.50462073
+0.1,200,200,0,100,0.04,16.68,16.6480475,17.84,17.8101896

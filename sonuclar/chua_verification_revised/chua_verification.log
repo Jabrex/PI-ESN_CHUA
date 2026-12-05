@@ -1,0 +1,27 @@
+[    0.1 s] parameters: {'alpha': 15.6, 'beta': 28.0, 'm0': -1.1428571428571428, 'm1': -0.7142857142857143}, dt = 0.01
+[    0.1 s] FULL RUN. sizes: {'conv_n': 256, 'ens_n': 200, 'ens_T': 100.0, 'ens_rk4': (0.04, 0.02, 0.01, 0.005, 0.0025), 'ens_tol': (1e-06, 1e-08, 1e-10, 1e-12, 1e-13), 'stat_n': 32, 'stat_T': 10000.0, 'stat_rk4': (0.04, 0.02, 0.01, 0.005), 'stat_tol': 1e-10, 'lyap_n': 64, 'lyap_T': 10000.0, 'lyap_dt': (0.04, 0.02, 0.01, 0.005, 0.0025), 'rob_n': 8, 'rob_T': 2000.0}; workers: 8
+[    2.5 s] start points ready: 64 Lyapunov initial conditions (24 candidates rejected), 200 ensemble points, 32 statistics points
+[    2.6 s] 90 jobs submitted to 8 worker(s)
+[   11.0 s] symmetry and basin checks done: mirror difference 0.0e+00, basin {'simulate_batch_box': 'X0 ± 0.3', 'n': 2000, 'bounded_fraction_simulate_batch': 1.0, 'bounded_fraction_[-1,1]^3': 0.68}
+[   17.3 s] section 1 (RK4 convergence) done
+[   20.4 s] section 2a (single trajectory) done
+[   36.0 s] section 4 (signal figures) done; waiting for the pool
+[  772.4 s] pool: solver ensemble done
+[  772.4 s] pool: statistics, exact done
+[  772.4 s] pool: statistics, RK4 dt = 0.04 done
+[  772.4 s] pool: statistics, RK4 dt = 0.02 done
+[  772.4 s] pool: statistics, RK4 dt = 0.01 done
+[  772.4 s] pool: statistics, RK4 dt = 0.005 done
+[  772.4 s] pool: statistics, DOP853 done
+[  894.1 s] pool: Lyapunov, exact flow done (936 CPU s)
+[  912.1 s] pool: Lyapunov robustness variants done
+[  912.1 s] pool: Lyapunov, RK4 dt = 0.04 done (52 CPU s)
+[  912.1 s] pool: Lyapunov, RK4 dt = 0.02 done (100 CPU s)
+[  912.1 s] pool: Lyapunov, RK4 dt = 0.01 done (265 CPU s)
+[  912.1 s] pool: Lyapunov, RK4 dt = 0.005 done (392 CPU s)
+[  912.1 s] pool: Lyapunov, RK4 dt = 0.0025 done (725 CPU s)
+[  913.5 s] section 3 (Lyapunov) assembled
+[  920.5 s] section 2b (solver ensemble and paired comparison) assembled
+[  921.0 s] section 2c (invariant statistics) assembled
+[  921.0 s] checks: 23 PASS, 0 FAIL
+[  921.1 s] outputs in sonuclar/chua_verification_revised

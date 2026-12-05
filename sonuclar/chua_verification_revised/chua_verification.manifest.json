@@ -1,9 +1,11 @@
 {
-  "created": "2026-11-21T20:27:44+03:00",
+  "created": "2026-11-24T15:26:29+03:00",
   "script": "chua_verification.py",
   "argv": [
+    "--workers",
+    "8",
     "--outdir",
-    "../sonuclar/chua_verification_detailed"
+    "sonuclar/chua_verification_revised"
   ],
   "params": {
     "alpha": 15.6,
@@ -725,8 +727,8 @@
     "dop853_nfev": 60749,
     "rk4_rhs_calls": 40000,
     "time_s": {
-      "rk4": 0.6124877000002016,
-      "dop853": 1.129130699999223
+      "rk4": 0.5713144000037573,
+      "dop853": 1.026901800010819
     }
   },
   "solver_ensemble": {
@@ -749,6 +751,55 @@
       }
     }
   },
+  "paired_rk4_dop853": {
+    "rk4_dt_tau": 0.01,
+    "dop853_rtol": 1e-12,
+    "dop853_atol": 1e-12,
+    "sampling_step_tau": 0.04,
+    "initial_condition_seed": 11,
+    "first_passage": "first strict sample",
+    "interpolation": "linear in distance over the first observed bracket",
+    "summary": [
+      {
+        "threshold": 1e-06,
+        "n_start_points": 200,
+        "n_reached": 200,
+        "n_censored": 0,
+        "observation_end_tau": 100.0,
+        "sampling_step_tau": 0.04,
+        "median_first_sample_above_tau": 0.64,
+        "median_interpolated_passage_tau": 0.6049237287020148,
+        "median_curve_first_sample_above_tau": 0.64,
+        "median_curve_interpolated_passage_tau": 0.6286092863245629
+      },
+      {
+        "threshold": 0.001,
+        "n_start_points": 200,
+        "n_reached": 200,
+        "n_censored": 0,
+        "observation_end_tau": 100.0,
+        "sampling_step_tau": 0.04,
+        "median_first_sample_above_tau": 6.02,
+        "median_interpolated_passage_tau": 6.001117068822152,
+        "median_curve_first_sample_above_tau": 6.5200000000000005,
+        "median_curve_interpolated_passage_tau": 6.504620725413786
+      },
+      {
+        "threshold": 0.1,
+        "n_start_points": 200,
+        "n_reached": 200,
+        "n_censored": 0,
+        "observation_end_tau": 100.0,
+        "sampling_step_tau": 0.04,
+        "median_first_sample_above_tau": 16.68,
+        "median_interpolated_passage_tau": 16.648047511698373,
+        "median_curve_first_sample_above_tau": 17.84,
+        "median_curve_interpolated_passage_tau": 17.81018957058481
+      }
+    ]
+  },
+  "run_status": "passed",
+  "exit_code": 0,
   "checks_pass": 23,
   "checks_fail": 0,
   "outputs": [
@@ -770,6 +821,9 @@
     "rk4_dop853_summary.csv",
     "rk4_dop853.png",
     "rk4_dop853.pdf",
+    "paired_rk4_dop853_curves.csv",
+    "paired_rk4_dop853_first_passage.csv",
+    "paired_rk4_dop853_summary.csv",
     "solver_ensemble.csv",
     "solver_ensemble_curves.csv",
     "solver_ensemble.png",
@@ -784,45 +838,30 @@
   "versions": {
     "python": "3.11.7",
     "numpy": "2.3.2",
+    "scipy": "1.16.1",
     "matplotlib": "3.10.5"
   },
   "platform": "Windows-10-10.0.26300-SP0",
-  "code_sha256": "15e84b46bc61cdf4b5b4bb6b85ffb7a33d87661123513975d1b7ccd2ceb4b750",
+  "code_sha256": "a42239ed624284c114d24c1bb46f3b8cfbd5ad3b14a1cb428e517149ec4e15eb",
   "files": {
-    "analysis.py": "dd43191b1f810dc4",
-    "channel.py": "fac5daff81e050f0",
+    "DCSK/__init__.py": "f3cf0eac7fba0c18",
+    "DCSK/channel.py": "fac5daff81e050f0",
+    "DCSK/dcsk.py": "ded5021853417fc3",
+    "DCSK/demo_text_pipeline.py": "f977966074c9c610",
+    "DCSK/ekf.py": "0c610bdf819a9cc6",
+    "DCSK/esn.py": "928314c8c61ffc6d",
+    "DCSK/linear_receivers.py": "2f7cadddc9e42b91",
+    "DCSK/linkbudget.py": "8f9d91921a4e9ac3",
+    "DCSK/pipeline.py": "3d5a0138dcfd924f",
+    "DCSK/receivers.py": "f29faf25958a1780",
+    "DCSK/textbits.py": "19204f76ebf0174b",
+    "DCSK/validate_chain_classical.py": "5c67c3fc17a167ce",
+    "analysis.py": "d843522baa7c1f64",
     "characterize_chua.py": "7842dbbebc5b1c09",
-    "check_reproducibility.py": "e219c3433f380bcb",
-    "chua.py": "5dfc43b8d146e9cd",
-    "chua_verification.py": "12625678e77dbea4",
-    "circuit_components.py": "294fa025f34446ee",
-    "constellation.py": "41263090a8b2db57",
-    "dcsk.py": "ded5021853417fc3",
-    "decimation_sweep.py": "97ed521fc5283ba9",
-    "demo_text_pipeline.py": "d264464a1cfdb1fd",
-    "ekf.py": "0c610bdf819a9cc6",
-    "esn.py": "928314c8c61ffc6d",
-    "gorev1_chua_dogrulama.py": "a68a7efff9a4e086",
-    "ip3_physics_diagnostics.py": "e1b254d5bd7249e4",
-    "ip3_shrinkage_probe.py": "db1586b5298c0c2d",
-    "ip3_zero_point.py": "b6082446e8bffb42",
-    "linear_receivers.py": "706cb793bb493ca7",
-    "linkbudget.py": "8f9d91921a4e9ac3",
-    "measure_undecimated_ber.py": "bd32bb9612a61f9b",
-    "optuna_robustness.py": "c3798b71d423c8b5",
-    "pipeline.py": "d86a71f13a639cfd",
-    "plot_phase_portrait.py": "48334b72e38653b3",
-    "provenance.py": "d4696c88dbbae44d",
-    "receivers.py": "faf30241604f302a",
-    "run_experiment.py": "2c6dd4cf2e69c9b8",
-    "seeding.py": "307f58dcdb747e23",
-    "simulate_chua.py": "e9018570ab785fcc",
-    "textbits.py": "19204f76ebf0174b",
-    "validate_chain_classical.py": "5cfd1895254ad086",
-    "validate_ekf_q.py": "1e2ec6ee19a857bd",
-    "validate_hyperparams.py": "803639896f1650a8",
-    "validate_lambda.py": "98f389c36dfeb959",
-    "validate_noise_aug.py": "a6f4b49dc9341180",
-    "validate_reservoir.py": "4405608068553f38"
+    "chua.py": "f0455c5c114d9e8a",
+    "chua_verification.py": "98bae69d3b89c0cc",
+    "provenance.py": "aa3ca0f3d39f5957",
+    "run_experiment.py": "6565207287e9f483",
+    "seeding.py": "307f58dcdb747e23"
   }
 }
