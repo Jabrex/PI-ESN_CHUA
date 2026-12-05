@@ -1,0 +1,79 @@
+{
+  "surum": "metin-drive-v1",
+  "kaynak": "43419cb915f64ba30f44dbb4dddfd38b3f60fde35b15cc31e87852585504ee13",
+  "metin": " Yerleştirme sonuçları açıklanmış. Ege Üniversitesini kazanmışım. Sabah sonucu görünce önce ekrana tekrar baktım, sonra annemi aradım. Babam eve geldiğinde haberi ona kendim vermek istiyorum. İzmir'e gittiğimde kampüsü gezip kütüphaneyi bulacağım. Kayıt tarihlerini ve hazırlamam gereken belgeleri bir kâğıda yazdım. Akşam arkadaşlarımla buluşup bu haberi kutlayacağız. Yarın tren saatlerine bakacağım. İlk gün hangi durakta ineceğimi şimdiden öğrenmek istiyorum. Bir de yanıma sevdiğim iki kitabı alacağım. Bu gece heyecandan kolay kolay uyuyabileceğimi sanmıyorum. ",
+  "tohumlar": [
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    308,
+    309,
+    310,
+    311,
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    318,
+    319,
+    320
+  ],
+  "snr_db": [
+    -14,
+    -11,
+    -8,
+    -5,
+    -2,
+    0,
+    2,
+    5,
+    8
+  ],
+  "pilot_bit": 20,
+  "rezervuar": 8,
+  "lambda_phys": [
+    0.0,
+    1e-05,
+    0.01,
+    0.13028835245117443,
+    1.0
+  ],
+  "beta": 40,
+  "dt": 0.01,
+  "seyreltme": 60,
+  "egitim": {
+    "epochs_pretrain": 50,
+    "epochs_finetune": 200,
+    "lr": 0.01,
+    "ridge": 0.0001,
+    "washout": 100,
+    "input_scale": 1.0,
+    "ridge_init": true,
+    "normalize_targets": true,
+    "channel_realization": "shared",
+    "residual_form": "map",
+    "map_substeps": 16,
+    "reservoir_leak": 0.45,
+    "spectral_radius": 0.99
+  },
+  "pilot_db": 5,
+  "iki_seviye": [
+    5,
+    -5
+  ],
+  "senaryolar": [
+    "iki_seviye",
+    "cok_seviye"
+  ],
+  "blok": [
+    3,
+    7
+  ],
+  "gecis": 3
+}

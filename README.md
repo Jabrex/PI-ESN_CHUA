@@ -2,7 +2,7 @@
 
 Bu projede bir metin, Chua devresinden üretilen kaotik sinyalle gönderilir. Alıcı önce referans sinyalini, ardından bit 0 için aynı sinyali, bit 1 için işareti çevrilmiş kopyasını alır. DCSK (*Differential Chaos Shift Keying*) bu iki parçanın ilişkisini kullanarak biti çözer.
 
-Deneylerin sorusu şudur: **Chua denklemlerini eğitim kaybına eklemek, alıcının bitleri çözmesini veya temiz taşıyıcıyı kestirmesini iyileştiriyor mu?** Standart yankı durum ağı (ESN) ile fizik bilgili sürümü (PI-ESN) aynı tohumda aynı bitleri ve aynı gürültülü sinyali alır. Aşağıdaki iki 20 tohumlu deneyde, incelenen dört temel koşulun hiçbirinde PI-ESN için istatistiksel olarak anlamlı bir üstünlük görülmedi.
+Deneylerin sorusu şudur: **Chua denklemlerini eğitim kaybına eklemek, alıcının bitleri çözmesini veya temiz taşıyıcıyı kestirmesini iyileştiriyor mu?** Standart yankı durum ağı (ESN) ile fizik bilgili sürümü (PI-ESN) aynı tohumda aynı bitleri ve aynı gürültülü sinyali alır. Aşağıdaki 2. ve 3. bölümdeki 20 tohumlu deneylerde, incelenen dört temel koşulun hiçbirinde PI-ESN için istatistiksel olarak anlamlı bir üstünlük görülmedi.
 
 ## İlk çalıştırma
 
@@ -14,7 +14,7 @@ python -m venv .venv
 python -m pip install -r kod/requirements.txt
 ```
 
-Aşağıdaki CPU sonucunu tekrarlamak için aynı oturumda işlem aygıtını ve iş parçacığı sayısını sabitleyin.
+CPU üzerinde tekrarlanabilir sonuç için aynı oturumda işlem aygıtını ve iş parçacığı sayısını sabitleyin.
 
 ```powershell
 $env:CUDA_VISIBLE_DEVICES = '-1'
@@ -22,21 +22,15 @@ $env:OMP_NUM_THREADS = '1'
 $env:MKL_NUM_THREADS = '1'
 ```
 
-**Örnek deney** `ab` metnini +5 dB AWGN kanalından gönderir. Klasik alıcı ve 20 pilot bitle eğitilen iki ağ, aynı gürültülü iletimi çözer.
+**Örnek deney** 567 karakterlik bir metni +5 dB AWGN kanalından gönderir. Klasik alıcı ve 20 pilot bitle eğitilen iki ağ, aynı gürültülü iletimi çözer.
 
 ```powershell
-python kod/DCSK/demo_text_pipeline.py --channel awgn --snr 5 --seed 42 --train-bits 20 --n-reservoir 8 --text ab
+python kod/DCSK/demo_text_pipeline.py --channel awgn --snr 5 --seed 42 --train-bits 20 --n-reservoir 8 --text " Yerleştirme sonuçları açıklanmış. Ege Üniversitesini kazanmışım. Sabah sonucu görünce önce ekrana tekrar baktım, sonra annemi aradım. Babam eve geldiğinde haberi ona kendim vermek istiyorum. İzmir'e gittiğimde kampüsü gezip kütüphaneyi bulacağım. Kayıt tarihlerini ve hazırlamam gereken belgeleri bir kâğıda yazdım. Akşam arkadaşlarımla buluşup bu haberi kutlayacağız. Yarın tren saatlerine bakacağım. İlk gün hangi durakta ineceğimi şimdiden öğrenmek istiyorum. Bir de yanıma sevdiğim iki kitabı alacağım. Bu gece heyecandan kolay kolay uyuyabileceğimi sanmıyorum. "
 ```
 
-**Gözlenen çıktı** — 1 paket, paketleme dâhil 160 bit, 12.800 sinyal örneği. BER hatalı bitlerin, PER hatalı paketlerin oranıdır. MSEₓ, temiz taşıyıcının x bileşeni ile alıcının kestirimi arasındaki ortalama karesel hatadır. Üç ölçüde de küçük değer daha iyidir.
+Metin 39 pakette, paketleme dâhil 6.240 bit ve 499.200 sinyal örneği olarak gönderilir. Komut her alıcı için çözülen metni, BER, PER ve MSEₓ değerlerini yazdırır; CPU üzerinde onlarca dakika sürer. BER hatalı bitlerin, PER hatalı paketlerin oranıdır. MSEₓ, temiz taşıyıcının x bileşeni ile alıcının kestirimi arasındaki ortalama karesel hatadır. Üç ölçüde de küçük değer daha iyidir. Klasik korelatör doğrudan bit kararı verdiği için MSEₓ üretmez. Aynı metnin 20 tohumlu koşusunun sonuçları aşağıda 4. bölümdedir.
 
-| Alıcı | Çözülen metin | BER | PER | Referans bölümünde MSEₓ |
-|---|---|---:|---:|---:|
-| Klasik korelatör | `ab` | 0 | 0 | — |
-| ESN | `ab` | 0 | 0 | 0,3423 |
-| PI-ESN | `ab` | 0 | 0 | 0,3460 |
-
-Klasik korelatör doğrudan bit kararı verdiği için MSEₓ sütunu boştur. Komutu aynı ortam ve tohumla tekrarlayarak çıktıları karşılaştırabilirsiniz. Yazılım testlerini çalıştırmak için `python -m pytest -q kod/tests` komutunu kullanın.
+Yazılım testlerini çalıştırmak için `python -m pytest -q kod/tests` komutunu kullanın.
 
 ## Kayıtlı deney sonuçları
 
@@ -82,11 +76,36 @@ Tohumlar **201–220**. Bu kez her modelin ayarları, ayrı bir doğrulama yör�
 
 PI-ESN’nin ortalama hatası yalnızca −2 dB ve 590 etikette daha düşüktü. O koşulda da eşleştirilmiş farkın %95 güven aralığı sıfırı içeriyordu. [Güven aralıkları ve kararlar](sonuclar/ip2_tasiyici_mse_x/birincil_karar.csv) · [Tohum bazında sonuçlar](sonuclar/ip2_tasiyici_mse_x/tohum_sonuclari.csv)
 
+### 4. Uzun bir metin hangi gürültü düzeyine kadar eksiksiz çözülüyor?
+
+Tohumlar **301–320**. İlk çalıştırmadaki 567 karakterlik metin 39 pakette, paketleme dâhil 6.240 bit olarak AWGN kanalından gönderildi. Her tohumda klasik alıcı, ESN ve dört farklı fizik ağırlığıyla PI-ESN aynı gürültülü sinyali çözdü. Ağlar 20 pilot bit ve 8 birimlik rezervuar kullandı. SNR, örnek başına sinyal-gürültü oranıdır.
+
+Tablodaki hata sayıları her alıcı ve SNR için **124.800 bit** üzerindendir: 20 tohumun her birinde 6.240 bit. Son üç sütun, metnin tamamını hatasız çözen tohum sayısıdır. PI-ESN sütunları λ = 10⁻⁵ ağırlığı içindir.
+
+| SNR | Klasik hata | ESN hata | PI-ESN hata | Klasik tam metin | ESN tam metin | PI-ESN tam metin |
+|---|---:|---:|---:|---:|---:|---:|
+| −14 dB | 50.502 | 48.151 | 48.150 | 0/20 | 0/20 | 0/20 |
+| −11 dB | 39.936 | 34.796 | 34.791 | 0/20 | 0/20 | 0/20 |
+| −8 dB | 23.496 | 16.910 | 16.915 | 0/20 | 0/20 | 0/20 |
+| −5 dB | 6.688 | 3.517 | 3.519 | 0/20 | 0/20 | 0/20 |
+| −2 dB | 289 | 121 | 121 | 0/20 | 0/20 | 0/20 |
+| 0 dB | 4 | 1 | 1 | 16/20 | 19/20 | 19/20 |
+| +2 dB | 0 | 0 | 0 | 20/20 | 20/20 | 20/20 |
+| +5 dB | 0 | 0 | 0 | 20/20 | 20/20 | 20/20 |
+| +8 dB | 0 | 0 | 0 | 20/20 | 20/20 | 20/20 |
+
++2 dB ve üzerinde üç alıcı da metni 20 tohumun tamamında eksiksiz çözdü. −2 dB ve altında altı alıcının hiçbiri metni eksiksiz çözemedi. λ = 10⁻⁵ ağırlıklı PI-ESN’nin hata sayıları ESN’ninkilerle hemen hemen aynıdır. Aynı klasörde, mesaj sırasında gürültü gücünün değiştiği iki senaryonun sonuçları da bulunur.
+
+![Sabit SNR taramasında altı alıcının BER, PER ve MSEₓ eğrileri](sonuclar/ip2_uzun_metin/sabit_snr_taramasi.png)
+
+[Alıcı başına sonuçlar](sonuclar/ip2_uzun_metin/ozet.csv) · [Tohum bazında sonuçlar ve çözülen metinler](sonuclar/ip2_uzun_metin/tohum_sonuclari.csv) · [Değişken gürültü özeti](sonuclar/ip2_uzun_metin/profil_ozeti.csv)
+
 ## Deneyleri yeniden çalıştırma
 
 - **Chua doğrulaması.** Depo kökünde `python kod/chua_verification.py --outdir sonuclar/yeni_chua_dogrulama` komutu tabloları ve grafikleri üretir. `--quick` seçeneği küçük örneklemle kurulumu sınar.
 - **Seyrek etiket BER deneyi.** GPU etkin Colab oturumunda [İP2 notebook’unun](experiments/IP2_DCSK_Demo_Optuna.ipynb) 1 ve 2 numaralı kod hücrelerini çalıştırın. [Seyrek etiket betiğini](experiments/IP2_seyrek_etiket_hucre.py) Colab dosyalar panelinden `/content/` altına yükleyin. Aynı notebook’ta yeni bir hücrede `%run -i /content/IP2_seyrek_etiket_hucre.py` çalıştırın. Böylece betik, ilk iki hücrede açılan kaynak sürümünü ve çıktı ayarlarını kullanır.
 - **Taşıyıcı MSEₓ deneyi.** Depo kökünde `python experiments/IP2_tasiyici_mse_x.py --output sonuclar/yeni_tasiyici_kosusu` komutunu çalıştırın. Betik deneyde kullanılan kaynak sürümünü içerir. Kısa yazılım denetimi için `--smoke` ekleyin. GPU kullanmak için CUDA destekli PyTorch’un GPU’yu görebildiği bir oturum açın.
+- **Uzun metin deneyi.** Koşunun metni, tohumları, SNR düzeyleri ve eğitim ayarları [ayarlar.json](sonuclar/ip2_uzun_metin/ayarlar.json) dosyasındadır. Bu koşuyu üreten Colab defteri depoda yer almıyor.
 
 ## Dosya rehberi
 
@@ -114,7 +133,7 @@ PI-ESN’nin ortalama hatası yalnızca −2 dB ve 590 etikette daha düşüktü
 | [ekf.py](kod/DCSK/ekf.py) | Chua modelini kullanan genişletilmiş Kalman filtresiyle durum kestirir. |
 | [linear_receivers.py](kod/DCSK/linear_receivers.py) | Hareketli ortalama ve Wiener filtresiyle karşılaştırma alıcıları sağlar. |
 | [pipeline.py](kod/DCSK/pipeline.py) | Verici, pilotla alıcı eğitimi, kestirim ve metin çözmeyi bir araya getirir. |
-| [demo_text_pipeline.py](kod/DCSK/demo_text_pipeline.py) | Komut satırından kısa bir mesaj gönderir, her alıcının çözdüğü metni ve hata ölçülerini yazdırır. |
+| [demo_text_pipeline.py](kod/DCSK/demo_text_pipeline.py) | Komut satırından verilen metni gönderir, her alıcının çözdüğü metni ve hata ölçülerini yazdırır. |
 | [linkbudget.py](kod/DCSK/linkbudget.py) | Örnek başına SNR ile bit enerjisi/gürültü yoğunluğu oranı arasında dönüşüm yapar ve AWGN için analitik BER hesaplar. |
 | [validate_chain_classical.py](kod/DCSK/validate_chain_classical.py) | Klasik alıcının benzetim sonucunu analitik AWGN eğrisiyle karşılaştırır. |
 | [IP2_DCSK_Demo_Optuna.ipynb](experiments/IP2_DCSK_Demo_Optuna.ipynb) | Colab ortamını hazırlar, deneydeki kaynak sürümünü açar ve Optuna ile demo ayarlarını tarar. |
@@ -154,5 +173,12 @@ PI-ESN’nin ortalama hatası yalnızca −2 dB ve 590 etikette daha düşüktü
 | [tohum_sonuclari.csv](sonuclar/ip2_tasiyici_mse_x/tohum_sonuclari.csv) · [ozet.csv](sonuclar/ip2_tasiyici_mse_x/ozet.csv) | Altı test yörüngesinin tohum içindeki sonuçları ve alıcı başına genel ortalamalar. |
 | [eslesmis_mse_x.csv](sonuclar/ip2_tasiyici_mse_x/eslesmis_mse_x.csv) · [birincil_karar.csv](sonuclar/ip2_tasiyici_mse_x/birincil_karar.csv) | Tohum içinde eşleştirilmiş taşıyıcı hataları ve dört birincil karşılaştırmanın güven aralıkları ile p değerleri. |
 | [secim_olcutu_etkisi.csv](sonuclar/ip2_tasiyici_mse_x/secim_olcutu_etkisi.csv) · [ayar_duyarliligi.csv](sonuclar/ip2_tasiyici_mse_x/ayar_duyarliligi.csv) | Ayar seçimini BER’den MSE’ye geçirmenin etkisi ve adayların hangi sıklıkta seçildiği. |
+| [ayarlar.json](sonuclar/ip2_uzun_metin/ayarlar.json) | Uzun metin deneyinin metni, tohumları, SNR düzeyleri ve eğitim ayarları. |
+| [tohum_sonuclari.csv](sonuclar/ip2_uzun_metin/tohum_sonuclari.csv) · [ozet.csv](sonuclar/ip2_uzun_metin/ozet.csv) · [eslesmis_farklar.csv](sonuclar/ip2_uzun_metin/eslesmis_farklar.csv) | Sabit SNR taramasında tohum bazında sonuçlar ve çözülen metinler, alıcı başına toplamlar ve PI-ESN ile ESN arasındaki eşleştirilmiş farklar. |
+| [sabit_snr_taramasi.png](sonuclar/ip2_uzun_metin/sabit_snr_taramasi.png) | Sabit SNR taramasında altı alıcının BER, PER ve MSEₓ eğrileri. |
+| [gurultu_plani.csv](sonuclar/ip2_uzun_metin/gurultu_plani.csv) · [ornek_snr_plani.png](sonuclar/ip2_uzun_metin/ornek_snr_plani.png) | Gürültü gücünün mesaj içinde değiştiği iki senaryoda her paketin hedef SNR’si ve gürültü gücü; tohum 301 için grafiği. |
+| [profil_tohum_sonuclari.csv](sonuclar/ip2_uzun_metin/profil_tohum_sonuclari.csv) · [profil_paketleri.csv](sonuclar/ip2_uzun_metin/profil_paketleri.csv) · [profil_ozeti.csv](sonuclar/ip2_uzun_metin/profil_ozeti.csv) | Değişken gürültü ve eşit enerjili sabit kontrol için tohum, paket ve alıcı bazında sonuçlar. |
+| [profil_eslesmis_farklar.csv](sonuclar/ip2_uzun_metin/profil_eslesmis_farklar.csv) · [profil_fizik_agirligi_farklari.csv](sonuclar/ip2_uzun_metin/profil_fizik_agirligi_farklari.csv) | Değişken gürültü ile sabit kontrol arasındaki ve PI-ESN ile ESN arasındaki eşleştirilmiş farklar. |
+| [paket_snr_seviyeleri.csv](sonuclar/ip2_uzun_metin/paket_snr_seviyeleri.csv) · [dususten_sonraki_paketler.csv](sonuclar/ip2_uzun_metin/dususten_sonraki_paketler.csv) | Paketlerin SNR düzeyine göre ve her SNR düşüşünden sonraki ilk üç paket için hata oranları. |
 
 </details>
