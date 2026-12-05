@@ -1,7 +1,7 @@
 """Medium-scale BER / physics-loss-ablation experiment harness for the
 Chua-circuit PI-ESN DCSK receiver study.
 
-Grid (see CONFIG below): channel type (AWGN, multipath-Rayleigh) x SNR x
+Grid (see CONFIG below): channel type (AWGN, unit-energy FIR or signed Rayleigh) x SNR x
 training-data size x receiver (classical / EKF / ESN / PI-ESN) x lambda_phys
 x reservoir size x independent repeats. For every repeat, the SAME underlying
 chaotic Chua realization, the SAME test transmission (bits + noise) and the
@@ -889,10 +889,10 @@ def draw_cell_taps(cfg: dict, channel_type: str, repeat: int) -> np.ndarray | No
     realization = cfg["channel_realization"]
     if realization not in CHANNEL_REALIZATIONS:
         raise ValueError(f"channel_realization must be one of {CHANNEL_REALIZATIONS}, got {realization!r}")
-    if channel_type != "multipath" or realization != "shared":
+    if channel_type not in channel_mod.FIR_CHANNELS or realization != "shared":
         return None
     rng = repeat_seeds(cfg, repeat).channel_rng(channel_type)
-    return channel_mod.draw_multipath_taps(cfg["n_taps_multipath"], rng)
+    return channel_mod.draw_fir_taps(channel_type, cfg["n_taps_multipath"], rng)
 
 
 def _check_taps_used(cell_taps: np.ndarray | None, info: dict) -> None:
@@ -937,9 +937,8 @@ def build_baseline_receiver(receiver: str, cfg: dict, wave_test: np.ndarray | No
     classical / ma  need nothing else.
     ekf             needs the cell's SNR and the transmitted test waveform:
                     R is the noise variance the SNR implies for the
-                    TRANSMITTED power (what a receiver designer knows; for
-                    multipath the unit-energy FIR keeps the faded power
-                    close to it). No training data, no channel knowledge.
+                    TRANSMITTED power. No training data or FIR coefficients
+                    are used by this baseline.
     wiener          is fitted on the cell's pilot against the clean carrier
                     -- matched to the supervision the ESN readout receives.
                     The fit is timed (`fit_time_s`, since 2026-10-17, K7)
@@ -1481,7 +1480,7 @@ def main(argv: list[str] | None = None):
                              "ip3_review_2026-10-13/canonical_index.csv is refused even so (2026-10-17)")
     parser.add_argument("--channel-realization", choices=list(CHANNEL_REALIZATIONS), default=None,
                         help="override CONFIG['channel_realization']")
-    parser.add_argument("--channels", nargs="+", choices=["awgn", "multipath"], default=None,
+    parser.add_argument("--channels", nargs="+", choices=channel_mod.CHANNELS, default=None,
                         help="restrict CONFIG['channels'] for this invocation (WP3 ran the AWGN rows; "
                              "WP4's multipath rows go to a new file -- the WP3 CSVs are frozen, "
                              "2026-10-13; the job key carries the channel and the manifest records each "

@@ -1150,13 +1150,20 @@ def select_defense_paragraph(df: pd.DataFrame, ablation: pd.DataFrame,
     low_better = _frac(low_data["piesn_better_esn"])
     high_better = _frac(high_data["piesn_better_esn"])
     awgn_better = _frac(primary.loc[primary["channel"] == "awgn", "piesn_better_esn"])
-    multipath_better = _frac(primary.loc[primary["channel"] == "multipath", "piesn_better_esn"])
+    # Channel-contrast scenarios compare AWGN with one FIR model at a time.
+    fir_channels = [name for name in ("multipath", "rayleigh") if (primary["channel"] == name).any()]
+    fir_channel = fir_channels[0] if len(fir_channels) == 1 else None
+    multipath_better = _frac(primary.loc[primary["channel"] == fir_channel, "piesn_better_esn"])
     # a channel absent from the primary rows has no fraction (NaN, review item
     # K9): the channel-contrast rules 3 and 6 need both channels and are not
     # evaluated without them, and the paragraph says the channel was not tested
-    missing_channels = [name for name, frac in (("AWGN", awgn_better), ("multipath", multipath_better))
-                        if not np.isfinite(frac)]
-    both_channels = not missing_channels
+    missing_channels = []
+    if not np.isfinite(awgn_better):
+        missing_channels.append("AWGN")
+    if not fir_channels:
+        missing_channels.append("multipath")
+    both_channels = not missing_channels and fir_channel is not None
+    fir_description = "signed Rayleigh channel" if fir_channel == "rayleigh" else "multipath channel"
 
     mc = matched_cost_test(df, primary_lambda=lam_used)
     mcs = summarize_matched_cost(mc)
@@ -1192,7 +1199,7 @@ def select_defense_paragraph(df: pd.DataFrame, ablation: pd.DataFrame,
         scenario = 3
         para = ("The advantage of PI-ESN depends on the channel condition. In the AWGN experiments "
                 f"a significant improvement was observed in only {awgn_better*100:.0f}% of conditions, "
-                f"while in the multipath channel a lower BER was obtained in {multipath_better*100:.0f}% of "
+                f"while in the {fir_description} a lower BER was obtained in {multipath_better*100:.0f}% of "
                 f"conditions {cell_txt}, indicating the benefit is tied to the presence of channel-induced "
                 "distortion of the chaotic carrier.")
     elif both_channels and awgn_better - multipath_better >= 0.3:
@@ -1200,7 +1207,7 @@ def select_defense_paragraph(df: pd.DataFrame, ablation: pd.DataFrame,
         para = ("The advantage of PI-ESN depends on the channel condition, but in the opposite direction to "
                 f"the expected one: a significantly lower BER than the standard ESN was obtained in "
                 f"{awgn_better*100:.0f}% of the AWGN conditions and in only {multipath_better*100:.0f}% of the "
-                f"multipath conditions {cell_txt}. The physics residual helps against additive noise, whereas "
+                f"{fir_description} conditions {cell_txt}. The physics residual helps against additive noise, whereas "
                 "channel-induced distortion of the chaotic carrier is not captured by the ODE prior.")
     elif best_pair is not None:
         scenario = 4
@@ -1238,6 +1245,8 @@ def select_defense_paragraph(df: pd.DataFrame, ablation: pd.DataFrame,
     if missing_channels:
         para += (f" The {' and '.join(missing_channels)} channel{'s were' if len(missing_channels) > 1 else ' was'} "
                  "not part of this grid, so whether the result depends on the channel was not tested.")
+    elif len(fir_channels) > 1:
+        para += " The automatic AWGN comparison requires a grid with a single FIR model."
 
     return {"scenario": scenario, "paragraph": para,
             "primary_lambda_used": float(lam_used), "primary_n_used": int(n_used),

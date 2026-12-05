@@ -138,7 +138,7 @@ def tune_with_optuna(score_validation, n_trials: int, sampler_seed: int) -> list
 def main(argv: list[str] | None = None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--snr", type=float, default=5.0)
-    ap.add_argument("--channel", choices=["awgn", "multipath"], default="multipath")
+    ap.add_argument("--channel", choices=channel_mod.CHANNELS, default="multipath")
     ap.add_argument("--train-bits", type=int, default=400)
     ap.add_argument("--n-reservoir", type=int, default=100)
     lambda_mode = ap.add_mutually_exclusive_group()
@@ -181,8 +181,8 @@ def main(argv: list[str] | None = None):
     # Each transmission gets independent noise.
     rng = seeding.aux_rng(args.seed, "demo.message")
     taps = None
-    if args.channel == "multipath" and TRAIN_CONFIG["channel_realization"] == "shared":
-        taps = channel_mod.draw_multipath_taps(N_TAPS_MULTIPATH, rng)
+    if args.channel in channel_mod.FIR_CHANNELS and TRAIN_CONFIG["channel_realization"] == "shared":
+        taps = channel_mod.draw_fir_taps(args.channel, N_TAPS_MULTIPATH, rng)
     rx = channel_mod.apply_channel(wave, args.channel, args.snr, rng, n_taps=N_TAPS_MULTIPATH, taps=taps)
 
     # All learned models share the pilot, reservoir seed and epoch budget.

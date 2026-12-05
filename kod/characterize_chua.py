@@ -665,6 +665,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip", nargs="*", default=[],
                     choices=["equilibria", "lyapunov", "rk4", "bifurcation"])
     args = ap.parse_args(argv)
+    args.outdir = pv.results_path(args.outdir, __file__)
     # [2026-10-17, step 18 (D3)] the files this run writes must not exist in --outdir.
     # Not analysis.py's "non-empty --outdir" rule: the README recipe redirects
     # stdout into chua_characterization/characterize_chua.log, which the shell

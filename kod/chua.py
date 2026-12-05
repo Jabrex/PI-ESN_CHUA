@@ -31,10 +31,17 @@ stated precisely because a jury will ask:
     the thesis cites usage, not a first appearance.
   * Instead the regime is VERIFIED numerically and the verification is a
     test (tests/test_attractor_regime.py, tests/test_chua_characterization.py).
-    Measured 2026-10-07 for the exact slopes: Lyapunov spectrum
-    (+0.448, -0.006, -4.157) per unit of tau, Kaplan-Yorke dimension 2.106
-    (characterize_chua.py, 300 000 steps), and 39.8% / 36.2% of the time on
-    the two outer segments (simulate_chua.py, 50 000 samples). The
+    Historical short run (2026-10-07, exact diode slopes): one trajectory
+    integrated by RK4 for 300 000 steps at dt = 0.002 (600 tau) gave
+    (+0.44782, -0.00603, -4.15733) per tau and Kaplan-Yorke dimension
+    2.10627 (characterize_chua.py, chua_characterization/lyapunov.csv).
+    The thesis reference is the mean lambda_1 = 0.431694 +/- 0.000640
+    per tau (standard error) across 64 bounded trajectories, each observed
+    for 10 000 tau after transient and tangent alignment, using the
+    piecewise-analytic flow and Benettin QR method (chua_verification.py,
+    lyapunov_pooled.csv, Task1_Chua_Verification_Summary.pdf).
+    A separate historical carrier simulation spent 39.8% / 36.2% of the
+    time on the two outer segments (simulate_chua.py, 50 000 samples). The
     double-scroll band is narrow -- alpha=13 or beta=36 leaves a single
     scroll, and periodic windows sit at alpha=15.35 / 15.95 and beta=27.1-27.2 /
     28.6-30.0, within 1.6-2.9% of the point -- which is why the WP4

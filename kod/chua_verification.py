@@ -1,6 +1,6 @@
 """Task 1 -- numerical verification of the Chua carrier and evidence of chaos.
 
-    py -3.11 chua_verification.py --outdir ../sonuclar/chua_verification_detailed   # full analysis
+    py -3.11 chua_verification.py --outdir ../sonuclar/chua_verification_new        # full analysis
     py -3.11 chua_verification.py --quick --outdir tmp_cv                           # dry run only
 
 The output folder must be new: an existing result is never written over.
@@ -96,6 +96,8 @@ DT_LIST = (0.04, 0.02, 0.01, 0.005, 0.0025, 0.00125, 0.000625)   # convergence s
 GRID = 0.04                  # common time grid on which trajectories are compared
 FIG_W = 5.51                 # thesis text-block width (14 cm), inches
 HORIZON_THRESHOLD = 0.1      # predictability horizon: first time ||error|| exceeds this
+PAIRED_TOL = 1e-12
+PAIRED_THRESHOLDS = (1e-6, 1e-3, HORIZON_THRESHOLD)
 HIST_BINS = np.linspace(-2.6, 2.6, 105)
 ACF_MAX_TAU = 15.0
 T_TRANSIENT = 200.0          # Lyapunov: discarded before anything is measured
@@ -486,7 +488,7 @@ def plot_convergence(curves, outdir, formats):
     a2.axhline(2, color="#333", ls="--", lw=1.0)
     a2.set_ylabel("observed order\n" r"$\log_2(e_h / e_{h/2})$")
     a2.set_xlabel("step size dt (tau)")
-    a2.set_ylim(-0.5, 5.5)
+    a2.margins(y=0.08)
     h1, l1 = a1.get_legend_handles_labels()
     h2, l2 = a2.get_legend_handles_labels()
     fig.legend(h1 + h2, l1 + l2, loc="lower center", ncol=1, fontsize=7, frameon=False)
@@ -566,7 +568,7 @@ def plot_single(v, lambda1, outdir, formats):
     c0 = np.mean(np.log(e0[m]) - lambda1 * t[m])
     tt = t[t < 30]
     a2.semilogy(tt, np.exp(c0 + lambda1 * tt) * 10, color="k", lw=0.9, ls="--",
-                label=rf"$\propto e^{{\lambda_1 t}}$, $\lambda_1$ = {lambda1:.3f}")
+                label=rf"Guide: $\propto e^{{\lambda_1 t}}$, $\lambda_1$ = {lambda1:.3f}")
     a2.axhline(HORIZON_THRESHOLD, color="#888", lw=0.7, ls="-.")
     a2.set_ylim(1e-16, 10)
     a2.set_xlim(0, t[-1])
@@ -656,6 +658,8 @@ def _horizon_fit(rows, family):
 
 def analyse_ensemble(parts, s0s, cfg):
     T, tols = cfg["ens_T"], cfg["ens_tol"]
+    if PAIRED_TOL not in tols:
+        raise ValueError(f"The ensemble must include DOP853 tolerance {PAIRED_TOL:g}")
     n = int(round(T / GRID))
     t = np.arange(n + 1) * GRID
     exact = np.concatenate([p["exact"] for p in parts])
@@ -667,17 +671,70 @@ def analyse_ensemble(parts, s0s, cfg):
         rows.append(_ensemble_row(family, setting, cost, e, t))
         curves[f"{family} {setting}"] = np.median(e, axis=0)
 
+    rk_main = rk4_grid(s0s, DT, T, GRID)
     for dt in cfg["ens_rk4"]:
-        add("RK4", f"dt = {dt:g}", 4.0 / dt, err(rk4_grid(s0s, dt, T, GRID)))
+        rk = rk_main if dt == DT else rk4_grid(s0s, dt, T, GRID)
+        add("RK4", f"dt = {dt:g}", 4.0 / dt, err(rk))
     for tol in tols:
         dop = np.concatenate([p["dop"][tol] for p in parts])
         nfev = np.concatenate([p["nfev"][tol] for p in parts])
         add("DOP853", f"rtol = atol = {tol:.0e}", float(nfev.mean() / T), err(dop))
+        if tol == PAIRED_TOL:
+            paired_distances = np.linalg.norm(rk_main - dop, axis=-1)
     add("exact", "scan h/2 vs h (self-check)", float("nan"), err(exact_half))
     fits = {f: _horizon_fit(rows, f) for f in ("RK4", "DOP853")}
     info = {"N": len(s0s), "T": T, "crossings_total": int(sum(p["crossings"] for p in parts)),
             "grazing_double_crossings": int(sum(p["grazings"] for p in parts)), "horizon_fits": fits}
-    return rows, {"t": t, "curves": curves}, info
+    return rows, {"t": t, "curves": curves, "paired_distances": paired_distances}, info
+
+
+def analyse_paired(distances, t, s0s):
+    """Describe first strict sampled exceedances and interpolate their entry brackets."""
+    if not np.all(np.isfinite(distances)):
+        raise ValueError("Paired trajectory distances must be finite")
+
+    def passage(series, threshold):
+        above = np.flatnonzero(series > threshold)
+        if not above.size:
+            return None, None
+        k = above[0]
+        first = float(t[k])
+        if k == 0:
+            return first, first
+        fraction = (threshold - series[k - 1]) / (series[k] - series[k - 1])
+        return first, float(t[k - 1] + fraction * (t[k] - t[k - 1]))
+
+    def median_passage(values):
+        # Right censoring only occurs at a common end time, after every observed passage.
+        ordered = sorted(value if value is not None else np.inf for value in values)
+        lo, hi = ordered[(len(ordered) - 1) // 2], ordered[len(ordered) // 2]
+        return float((lo + hi) / 2) if np.isfinite(hi) else None
+
+    med = np.median(distances, axis=0)
+    end = float(t[-1])
+    curves = [{"t_tau": float(tau), "median_distance": float(value)}
+              for tau, value in zip(t, med)]
+    passages, summary = [], []
+    for threshold in PAIRED_THRESHOLDS:
+        samples, interpolated = [], []
+        for i, ((x, y, z), distance) in enumerate(zip(s0s, distances), start=1):
+            first, estimate = passage(distance, threshold)
+            passages.append({"initial_condition": i, "x0": float(x), "y0": float(y), "z0": float(z),
+                             "threshold": threshold, "first_sample_above_tau": first,
+                             "interpolated_passage_tau": estimate, "right_censored": first is None,
+                             "observation_end_tau": end})
+            samples.append(first)
+            interpolated.append(estimate)
+        curve_first, curve_estimate = passage(med, threshold)
+        n_censored = samples.count(None)
+        summary.append({"threshold": threshold, "n_start_points": len(samples),
+                        "n_reached": len(samples) - n_censored, "n_censored": n_censored,
+                        "observation_end_tau": end, "sampling_step_tau": float(t[1] - t[0]),
+                        "median_first_sample_above_tau": median_passage(samples),
+                        "median_interpolated_passage_tau": median_passage(interpolated),
+                        "median_curve_first_sample_above_tau": curve_first,
+                        "median_curve_interpolated_passage_tau": curve_estimate})
+    return curves, passages, summary
 
 
 def plot_ensemble(rows, data, info, lambda1, outdir, formats):
@@ -719,7 +776,7 @@ def plot_ensemble(rows, data, info, lambda1, outdir, formats):
         if fit:
             xx = np.array([x.min() / 3, x.max() * 3])
             a2.semilogx(xx, fit["intercept"] + fit["slope"] * np.log(xx), color=c, lw=0.9, ls="--",
-                        label=f"{f} fit: implied growth rate {fit['implied_rate']:.3f} / tau")
+                        label=f"{f} fit to mean horizons: {fit['implied_rate']:.3f} / tau")
     a2.set_xscale("log")
     a2.set_xlabel("median error at t = 1 tau")
     a2.set_ylabel(f"horizon: first t with error > {HORIZON_THRESHOLD:g} (tau)")
@@ -1290,6 +1347,8 @@ def _md(rows, columns, fmt=None):
 
 
 OUTPUT_TABLES = ("convergence.csv", "rk4_dop853.csv", "rk4_dop853_summary.csv", "solver_ensemble.csv",
+                 "paired_rk4_dop853_curves.csv", "paired_rk4_dop853_first_passage.csv",
+                 "paired_rk4_dop853_summary.csv",
                  "solver_ensemble_curves.csv", "invariant_statistics.csv", "lyapunov_table.csv",
                  "lyapunov_pooled.csv", "lyapunov_robustness.csv", "checks.csv", "summary.md",
                  "chua_verification.log", "chua_verification.manifest.json")
@@ -1306,10 +1365,10 @@ def sizes(quick: bool) -> dict:
     """Run sizes. The quick set is a dry run only (see the module docstring)."""
     if quick:
         return dict(conv_n=32, ens_n=12, ens_T=60.0, ens_rk4=(0.04, 0.02, 0.01),
-                    ens_tol=(1e-6, 1e-10, 1e-12), stat_n=4, stat_T=400.0, stat_rk4=(0.02, 0.01),
+                    ens_tol=(1e-6, 1e-10, PAIRED_TOL), stat_n=4, stat_T=400.0, stat_rk4=(0.02, 0.01),
                     stat_tol=1e-10, lyap_n=8, lyap_T=300.0, lyap_dt=(0.02, 0.01), rob_n=4, rob_T=100.0)
     return dict(conv_n=256, ens_n=200, ens_T=100.0, ens_rk4=(0.04, 0.02, 0.01, 0.005, 0.0025),
-                ens_tol=(1e-6, 1e-8, 1e-10, 1e-12, 1e-13), stat_n=32, stat_T=10000.0,
+                ens_tol=(1e-6, 1e-8, 1e-10, PAIRED_TOL, 1e-13), stat_n=32, stat_T=10000.0,
                 stat_rk4=(0.04, 0.02, 0.01, 0.005), stat_tol=1e-10, lyap_n=64, lyap_T=10000.0,
                 lyap_dt=(0.04, 0.02, 0.01, 0.005, 0.0025), rob_n=8, rob_T=2000.0)
 
@@ -1456,7 +1515,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--outdir", default="chua_verification")
     ap.add_argument("--quick", action="store_true",
-                    help="dry run: tiny sizes, only confirms that every stage runs; its numbers are not results")
+                    help="diagnostic run: reduced sizes, exit status ignores scientific check failures")
     ap.add_argument("--workers", type=int, default=0,
                     help="parallel processes (default: half of the CPU threads, at most 8; "
                          "1 = no process pool). Each worker needs roughly 150-300 MB of memory")
@@ -1484,6 +1543,7 @@ def main(argv=None) -> int:
         ap.error("need --lyap-ics >= 4, --stat-traj >= 2, --ens-n >= 2")
     workers = args.workers or max(1, min(8, (os.cpu_count() or 2) // 2))
 
+    args.outdir = pv.results_path(args.outdir, __file__)
     pv.refuse_existing_output(*planned_outputs(args.outdir, args.formats), what="--outdir",
                               script="chua_verification")
     os.makedirs(args.outdir, exist_ok=True)
@@ -1641,6 +1701,18 @@ def main(argv=None) -> int:
 
     # --- 2b. ensemble
     ens_rows, ens_data, ens_info = analyse_ensemble(ens_parts, ens_s0, cfg)
+    paired_curves, paired_passages, paired_summary = analyse_paired(
+        ens_data["paired_distances"], ens_data["t"], ens_s0)
+    written += [_csv(out("paired_rk4_dop853_curves.csv"), paired_curves),
+                _csv(out("paired_rk4_dop853_first_passage.csv"), paired_passages),
+                _csv(out("paired_rk4_dop853_summary.csv"), paired_summary)]
+    passage_cols = [("threshold", "threshold"), ("reached", "n_reached"), ("censored", "n_censored"),
+                    ("median first sample (tau)", "median_first_sample_above_tau"),
+                    ("median interpolated passage (tau)", "median_interpolated_passage_tau"),
+                    ("median curve first sample (tau)", "median_curve_first_sample_above_tau"),
+                    ("median curve interpolated passage (tau)", "median_curve_interpolated_passage_tau")]
+    paired_md = _md([{k: float("nan") if v is None else v for k, v in r.items()} for r in paired_summary],
+                    passage_cols, {"threshold": "{:g}", **{key: "{:.3f}" for _, key in passage_cols[3:]}})
     written.append(_csv(out("solver_ensemble.csv"), ens_rows))
     written.append(_csv(out("solver_ensemble_curves.csv"),
                         [{"t": float(t), **{k: float(v[i]) for k, v in ens_data["curves"].items()}}
@@ -1655,8 +1727,8 @@ def main(argv=None) -> int:
                  {"rhs_evals_per_tau": "{:.0f}", "error_t1_median": "{:.2e}", "error_t10_median": "{:.2e}",
                   "error_t10_max": "{:.2e}", "horizon_median": "{:.1f}", "horizon_p10": "{:.1f}", "horizon_p90": "{:.1f}",
                   "horizon_min": "{:.1f}", "reached_fraction": "{:.2f}", "growth_rate": "{:.3f}"})
-    log("section 2b (solver ensemble) assembled")
-    print("\n" + ens_md + "\n", flush=True)
+    log("section 2b (solver ensemble and paired comparison) assembled")
+    print("\n" + ens_md + "\n\n" + paired_md + "\n", flush=True)
 
     # --- 2c. statistics
     stat_rows, stat_table = analyse_statistics(stat_results)
@@ -1696,7 +1768,7 @@ def main(argv=None) -> int:
             w("**DRY RUN (`--quick`). Sizes are too small for results; this file only shows that the "
               "script runs from start to finish. Do not quote any number below.**\n")
         w(f"Parameters: α = {P.alpha}, β_C = {P.beta}, m0 = −8/7, m1 = −5/7; thesis step dt = {DT}. "
-          "Time unit tau (dimensionless). The reference of every comparison is the exact solution of the "
+          "Time unit tau (dimensionless). The reference for solver accuracy is the exact solution of the "
           "piecewise-linear system (matrix exponentials inside each linear region, breakpoint crossings "
           "located by root finding), which has no step-size error.\n")
         w("## Checks\n")
@@ -1731,12 +1803,24 @@ def main(argv=None) -> int:
           "bound the error at the kink, and on some start points a single breakpoint crossing injects an "
           "error far above the tolerance, which shortens that horizon.\n")
         w(ens_md + "\n")
-        w(f"Growth rate implied by the horizon-versus-accuracy slope ({fit_txt}); λ1 of the exact flow is "
+        w(f"Growth rate implied by fitting mean horizons against log initial accuracy ({fit_txt}). "
+          f"The markers show median horizons. λ1 of the exact flow is "
           f"{lambda1:.4f} / tau, i.e. ln(10) / λ1 = {math.log(10) / lambda1:.2f} tau of agreement per decade "
           f"of accuracy. Exact reference: {ens_info['crossings_total']} breakpoint crossings, "
           f"{ens_info['grazing_double_crossings']} of them grazing double crossings resolved by the "
           "extremum search. The reference itself is limited by round-off (last row): horizons close to "
           "that row are a ceiling of double precision, not of the solver.\n")
+        w("### Paired RK4 and DOP853 trajectories\n")
+        w(f"For the same {ens_info['N']} starting states, the direct Euclidean distance uses all three "
+          f"state components of RK4 (dt = {DT:g}) and DOP853 (rtol = atol = {PAIRED_TOL:g}) on the common "
+          f"{GRID:g} tau observation grid from 0 to {ens_info['T']:g} tau. The first passage requires a sample "
+          "strictly greater than the threshold. Linear interpolation estimates the threshold boundary between "
+          "that sample and the preceding sample. A brief excursion between samples can be missed. A trajectory "
+          "with no strict exceedance by the last sample is right-censored. The sample median averages the two "
+          "middle observations for even sample sizes and is left blank if a middle observation is censored. "
+          "The median curve is computed across trajectories at each time. Its first passage is computed "
+          "from that curve and can occur at a different time from the median of the individual passages.\n")
+        w(paired_md + "\n")
         w(f"## 2c. Invariant statistics: {cfg['stat_n']} trajectories × {cfg['stat_T']:g} tau per solver\n")
         w(f"x sampled every {GRID:g} tau. mean ± SE across the independent trajectories. P(inner) = fraction "
           "of time with |x| ≤ 1; crossings are counted on the sampled grid; ACF at chip lag = "
@@ -1769,12 +1853,19 @@ def main(argv=None) -> int:
                       initial_conditions=[(a, list(map(float, v))) for a, v in ics],
                       rejected_candidates=[list(v) for v in rejected],
                       single_trajectory=sg_info, solver_ensemble=ens_info,
+                      paired_rk4_dop853={"rk4_dt_tau": DT, "dop853_rtol": PAIRED_TOL,
+                                         "dop853_atol": PAIRED_TOL, "sampling_step_tau": GRID,
+                                         "initial_condition_seed": 11, "first_passage": "first strict sample",
+                                         "interpolation": "linear in distance over the first observed bracket",
+                                         "summary": paired_summary},
+                      run_status="diagnostic" if args.quick else ("failed" if n_fail else "passed"),
+                      exit_code=int(bool(n_fail) and not args.quick),
                       checks_pass=len(checks) - n_fail, checks_fail=n_fail,
                       outputs=[os.path.basename(p) for p in written] + ["chua_verification.log"])
     log(f"outputs in {args.outdir}")
     _LOG.close()
     _LOG = None
-    return 0
+    return int(bool(n_fail) and not args.quick)
 
 
 if __name__ == "__main__":
